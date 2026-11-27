@@ -18,7 +18,7 @@
     "isotope-layout": "^3.0.6",
     "leaflet": "^1.9.4",
     "mapbox-gl": "^3.13.0",
-    "next": "15.3.5",
+    "next": "15.5.29",
     "odometer": "^0.4.8",
     "photoswipe": "^5.4.4",
     "react": "^19.0.0",
@@ -31,7 +31,7 @@
     "react-scroll-parallax": "^3.4.5",
     "sass": "^1.89.2",
     "splitting": "^1.1.0",
-    "swiper": "^11.2.10"
+    "swiper": "^12.2.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -43,9 +43,10 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "15.3.5",
-    "i": "^0.3.7",
-    "npm": "^11.4.2",
+    "eslint-config-next": "15.5.29",
     "typescript": "^5"
+  },
+  "overrides": {
+    "postcss": "^8.5.23"
   }
 }

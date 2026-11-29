@@ -4,19 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import AreaMapFallback from "@/components/maps/AreaMapFallback";
-
-export interface Property {
-    id: number | string;
-    address: string;
-    title: string;
-    beds?: number;
-    baths?: number;
-    sqft?: number;
-    lat: number;
-    long: number;
-    coordinates?: [number, number];
-    imgSrc: string;
-}
+import type { Property } from "@/types/property";
 
 export default function PropertyLocationMap({ property }: { property: Property }) {
     const mapContainer = useRef<HTMLDivElement>(null);
@@ -24,27 +12,26 @@ export default function PropertyLocationMap({ property }: { property: Property }
     const popupRef = useRef<mapboxgl.Popup | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    const createPopupHTML = (p: Property) => `
-        <div class="popup-property">
-            <div class="img-style">
-                <img src="${
-                    p.imgSrc
-                }" width="120" height="120" alt="popup-property" />
-            </div>
-            <div class="content">
-                <p class="text-caption-1 mb_4">${p.address}</p>
-                <h6 class="mb_12 line-clamp-1">${p.title}</h6>
-                <ul class="info d-flex">
-                    <li><i class="icon-Bed"></i> ${p.beds ?? 0} kamar</li>
-                    <li><i class="icon-Bathtub"></i> ${p.baths ?? 0} kamar mandi</li>
-                    <li><i class="icon-Ruler"></i> ${p.sqft ?? 0} m²</li>
-                </ul>
-            </div>
-        </div>
-    `;
+    // Disusun dari elemen DOM, bukan string HTML, karena nama kos berasal dari pemilik.
+    const createPopup = (p: Property) => {
+        const root = document.createElement("div");
+        root.className = "popup-property";
+        const frame = document.createElement("div");
+        frame.className = "img-style";
+        const image = Object.assign(document.createElement("img"), { src: p.imgSrc, width: 120, height: 120, alt: p.title });
+        frame.append(image);
+        const content = document.createElement("div");
+        content.className = "content";
+        const area = Object.assign(document.createElement("p"), { className: "text-caption-1 mb_4", textContent: p.address });
+        const title = Object.assign(document.createElement("h6"), { className: "mb_12 line-clamp-1", textContent: p.title });
+        const size = Object.assign(document.createElement("p"), { className: "text-caption-1", textContent: p.areaM2 ? `Kamar ${p.areaM2} m²` : "Ukuran kamar belum diketahui" });
+        content.append(area, title, size);
+        root.append(frame, content);
+        return root;
+    };
 
     const showPopup = (p: Property) => {
-        const coords = p.coordinates ?? [p.long, p.lat];
+        const coords = p.coordinates;
 
         // Move map to property
         map.current?.flyTo({
@@ -63,7 +50,7 @@ export default function PropertyLocationMap({ property }: { property: Property }
             offset: [0, -30],
         })
             .setLngLat(coords)
-            .setHTML(createPopupHTML(p))
+            .setDOMContent(createPopup(p))
             .addTo(map.current!);
     };
 
@@ -81,15 +68,12 @@ export default function PropertyLocationMap({ property }: { property: Property }
             map.current = new mapboxgl.Map({
                 container: mapContainer.current,
                 style: "mapbox://styles/mapbox/light-v10",
-                center: property.coordinates ?? [property.long, property.lat],
+                center: property.coordinates,
                 zoom: 13,
                 cooperativeGestures: true,
             });
 
-            const coords = property.coordinates ?? [
-                property.long,
-                property.lat,
-            ];
+            const coords = property.coordinates;
             const markerEl = document.createElement("div");
             markerEl.className = "office-marker active"; 
             markerEl.innerHTML = `<i class="icon-HouseLine"></i>`;
@@ -151,6 +135,6 @@ export default function PropertyLocationMap({ property }: { property: Property }
         };
     }, [property]);
 
-    if (error) return <AreaMapFallback coordinates={property.coordinates ?? [property.long, property.lat]} showMarker />;
+    if (error) return <AreaMapFallback coordinates={property.coordinates} showMarker />;
     return <div ref={mapContainer} className="map-container" />;
 }

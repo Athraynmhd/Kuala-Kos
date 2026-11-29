@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 OUT = Path("artifacts/responsive")
 OUT.mkdir(parents=True, exist_ok=True)
-ROUTES = ["/", "/about-us", "/listing-topmap-grid", "/property-details-2/1", "/contacts", "/FAQs", "/privacy-policy", "/login", "/register", "/missing-page"]
+ROUTES = ["/", "/about-us", "/listing-topmap-grid", "/kos/kos-putri-darussalam-1", "/contacts", "/FAQs", "/privacy-policy", "/login", "/register", "/missing-page"]
 MEASURE = """() => {
  const w = innerWidth;
  const visible = e => {const s=getComputedStyle(e),r=e.getBoundingClientRect();return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none';};

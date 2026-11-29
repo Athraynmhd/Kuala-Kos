@@ -1,10 +1,9 @@
 import type { Property } from "@/types/property";
 import styles from "@/components/kos/KosFacilities.module.css";
 
-export default function KosFacilities({ property }: { property: Pick<Property, "bathroomType" | "features" | "roomFacilities" | "sharedFacilities"> }) {
-    const features = property.features ?? [];
-    const room = property.roomFacilities ?? features;
-    const shared = property.sharedFacilities ?? features;
+export default function KosFacilities({ property }: { property: Pick<Property, "bathroomType" | "roomFacilities" | "sharedFacilities"> }) {
+    const room = property.roomFacilities;
+    const shared = property.sharedFacilities;
     const amenities = [
         property.bathroomType ? { icon: "icon-Bathtub", label: property.bathroomType === "Dalam" ? "Kamar mandi dalam" : "Kamar mandi bersama" } : null,
         room.includes("AC") ? { icon: "icon-Snowflake", label: "AC" }

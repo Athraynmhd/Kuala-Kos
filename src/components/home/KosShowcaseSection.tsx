@@ -1,19 +1,18 @@
 "use client";
 import Image from "next/image";
-import { properties } from "@/data/properties";
+import type { Property } from "@/types/property";
 import Link from "next/link";
 import React, { useState, useRef } from "react";
 
-const propertiesData = properties.slice(0, 5).map((property) => ({
-    id: `tab${property.id}`,
-    propertyId: property.id,
-    title: property.title,
-    address: property.address,
-    img: property.imgSrc,
-}));
-
-export default function KosShowcaseSection() {
-    const [activeTab, setActiveTab] = useState("tab1");
+export default function KosShowcaseSection({ properties }: { properties: Property[] }) {
+    const propertiesData = properties.map((property) => ({
+        id: `tab${property.id}`,
+        href: property.href,
+        title: property.title,
+        address: property.address,
+        img: property.imgSrc,
+    }));
+    const [activeTab, setActiveTab] = useState(propertiesData[0]?.id ?? "");
     const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const handleMouseEnter = (tabId: string) => {
@@ -27,6 +26,7 @@ export default function KosShowcaseSection() {
         if (hoverTimer.current) clearTimeout(hoverTimer.current);
     };
 
+    if (propertiesData.length === 0) return null;
     return (
         <div className="section-features-property tf-spacing-1">
             <div className="tf-container">
@@ -49,7 +49,7 @@ export default function KosShowcaseSection() {
                                     <div className="content">
                                         <h4 className="title mb_8">
                                             <Link
-                                                href={`/property-details-2/${property.propertyId}`}
+                                                href={property.href}
                                                 className="link"
                                             >
                                                 {property.title}
@@ -70,12 +70,12 @@ export default function KosShowcaseSection() {
                                     activeTab === property.id ? " active" : ""
                                 }`}
                             >
-                                <Link href={`/property-details-2/${property.propertyId}`} className="img-style">
+                                <Link href={property.href} className="img-style">
                                     <Image
                                         src={property.img}
                                         width={645}
                                         height={645}
-                                        alt={`Ilustrasi bangunan ${property.title}`}
+                                        alt={`Foto ${property.title}`}
                                         sizes="(max-width: 767px) 92vw, 645px"
                                         style={{width:"100%",height:"auto",aspectRatio:"1",objectFit:"cover"}}
                                     />

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { createRateLimit } from "@/lib/rate-limit";
 
 // The public routing server is used only for this prototype and only on demand.
-let lastRequestAt = 0;
+const allow = createRateLimit({ perClientMs: 2000, globalPerSecond: 5 });
 function coordinate(value: string | null): [number, number] | null {
     if (!value) return null;
     const parts = value.split(",");
@@ -18,9 +19,9 @@ export async function GET(request: Request) {
     const to = coordinate(params.get("to"));
     const mode = params.get("mode") ?? "car";
     if (!from || !to || !["car", "foot", "bike", "motorcycle"].includes(mode)) return NextResponse.json({ error: "Lokasi atau moda perjalanan tidak valid." }, { status: 400 });
-    const now = Date.now();
-    if (now - lastRequestAt < 1000) return NextResponse.json({ error: "Tunggu sebentar sebelum menghitung rute lagi." }, { status: 429 });
-    lastRequestAt = now;
+    // Alamat klien dari proxy hosting; tanpa proxy semua permintaan dianggap satu klien.
+    const client = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "lokal";
+    if (!allow(client, Date.now())) return NextResponse.json({ error: "Tunggu sebentar sebelum menghitung rute lagi." }, { status: 429 });
     try {
         const service = mode === "foot" ? "https://routing.openstreetmap.de/routed-foot" : mode === "bike" ? "https://routing.openstreetmap.de/routed-bike" : "https://router.project-osrm.org";
         const url = new URL(`${service}/route/v1/driving/${from.join(",")};${to.join(",")}`);

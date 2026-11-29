@@ -43,8 +43,10 @@ export default function KosMap({ points, period = "monthly", searchOverlay = tru
         let cancelled = false;
         let resizeObserver: ResizeObserver | undefined;
         (async () => {
-            const L = await import("leaflet");
+            const leaflet = await import("leaflet");
             await import("leaflet.markercluster");
+            // Plugin klaster menempel ke objek Leaflet global, bukan ke namespace modul hasil import().
+            const L = (window as unknown as { L?: typeof leaflet }).L ?? leaflet;
             if (cancelled || !container.current) return;
             library.current = L;
             const instance = L.map(container.current, { scrollWheelZoom: false, zoomControl: false })

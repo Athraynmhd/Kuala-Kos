@@ -1,4 +1,4 @@
-import ServiceAreaMap from "@/components/maps/ServiceAreaMap";
+import AreaMapFallback from "@/components/maps/AreaMapFallback";
 import SiteLayout from "@/components/layout/SiteLayout";
 import ContactForm from "@/components/contact/ContactForm";
 import ContactPageHeading from "@/components/contact/ContactPageHeading";
@@ -10,7 +10,7 @@ export default function page() {
             <ContactPageHeading />
             <div className="tf-container section-contact tf-spacing-1">
                 <div className="map-box ">
-                    <ServiceAreaMap />
+                    <AreaMapFallback />
                 </div>
                 <ContactForm />
             </div>

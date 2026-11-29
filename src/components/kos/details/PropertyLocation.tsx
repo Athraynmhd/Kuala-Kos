@@ -1,4 +1,4 @@
-import PropertyLocationMap from "@/components/maps/PropertyLocationMap";
+import KosMap from "@/components/maps/KosMap";
 import type { Property } from "@/types/property";
 
 export default function PropertyLocation({ property }: { property: Property }) {
@@ -10,7 +10,7 @@ export default function PropertyLocation({ property }: { property: Property }) {
             </div>
             <p className="mb_16">Titik di peta adalah perkiraan dalam radius sekitar 100 meter. Alamat lengkap diberikan pengelola.</p>
             <div className="wrap-map">
-                <PropertyLocationMap property={property} />
+                <div className="map-container"><KosMap searchOverlay={false} points={[{ id: property.id, href: property.href, title: property.title, area: property.address, price: property.prices.monthly ?? 0, imgSrc: property.imgSrc, coordinates: property.coordinates }]} /></div>
             </div>
         </>
     );

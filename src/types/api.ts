@@ -270,7 +270,7 @@ export interface components {
         };
     };
     parameters: {
-        /** @description Kata kunci pada nama, alamat, kawasan, atau alias kawasan */
+        /** @description Kata kunci pada nama kos, kawasan, kabupaten/kota, atau alias kawasan. Alamat lengkap tidak dicari karena tidak publik. */
         Q: string;
         Area: string;
         Gender: components["schemas"]["Gender"];
@@ -343,7 +343,7 @@ export interface operations {
     searchListings: {
         parameters: {
             query?: {
-                /** @description Kata kunci pada nama, alamat, kawasan, atau alias kawasan */
+                /** @description Kata kunci pada nama kos, kawasan, kabupaten/kota, atau alias kawasan. Alamat lengkap tidak dicari karena tidak publik. */
                 q?: components["parameters"]["Q"];
                 area?: components["parameters"]["Area"];
                 gender?: components["parameters"]["Gender"];
@@ -386,7 +386,7 @@ export interface operations {
     listingMap: {
         parameters: {
             query?: {
-                /** @description Kata kunci pada nama, alamat, kawasan, atau alias kawasan */
+                /** @description Kata kunci pada nama kos, kawasan, kabupaten/kota, atau alias kawasan. Alamat lengkap tidak dicari karena tidak publik. */
                 q?: components["parameters"]["Q"];
                 area?: components["parameters"]["Area"];
                 gender?: components["parameters"]["Gender"];

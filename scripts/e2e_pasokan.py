@@ -102,10 +102,11 @@ with sync_playwright() as p:
     owner.get_by_role("button", name="Kirim untuk Diperiksa").click()
     expect(owner.get_by_text("Sedang diperiksa", exact=True)).to_be_visible()
 
-    # Pemilik lain tidak bisa membuka kos ini.
+    # Pengguna lain tidak bisa membuka kos ini (pencari: 403; pemilik lain: 404, diuji di API).
     register(other, "Orang Lain", "0813" + suffix + "22", "password-lain-" + suffix)
     other.goto(BASE + kos_path)
-    expect(other.get_by_role("alert").filter(has_text="tidak ditemukan")).to_be_visible()
+    expect(other.get_by_role("alert").filter(has_text=re.compile("tidak ditemukan|tidak memiliki akses"))).to_be_visible()
+    expect(other.get_by_text("Jl. Uji Rahasia")).to_have_count(0)
 
     # Admin meminta perbaikan, pemilik mengirim ulang, admin menyetujui.
     admin.goto(BASE + "/admin")

@@ -29,7 +29,7 @@ export default function PropertyOverview({ property }: { property: Property }) {
     return <>
         <h5 className="properties-title mb_20">Informasi Kamar</h5>
         <div className="wrap-overview">{items.map(([icon, label, value]) => <div className="item d-flex gap_16" key={label}><i className={`icon ${icon}`} /><div className="d-flex flex-column gap"><span className="text-body-default">{label}</span><span className="text-title fw-6 text_primary-color">{value}</span></div></div>)}</div>
-        <h6 className="mt_32 mb_16">Rincian Biaya</h6>
+        <h6 className="mb_16" style={{ marginTop: 32 }}>Rincian Biaya</h6>
         <dl className="d-grid gap_8">{costs.map(([label, value]) => <div className="d-flex justify-content-between gap_16" key={label}><dt className="text-body-default">{label}</dt><dd className={`text-title fw-6 mb-0 ${value === unknown ? "text_secondary-color" : "text_primary-color"}`}>{value}</dd></div>)}</dl>
     </>;
 }

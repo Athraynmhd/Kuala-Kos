@@ -12,7 +12,7 @@ export default function PropertyGallery({ photos, title }: { photos: NonNullable
     if (photos.length === 0) return <p>Foto belum tersedia.</p>;
     return <Gallery options={{closeTitle:"Tutup",zoomTitle:"Perbesar atau perkecil",arrowPrevTitle:"Foto sebelumnya",arrowNextTitle:"Foto berikutnya",errorMsg:"Foto tidak dapat dimuat"}}>
         <div className="tf-grid-layout md-col-2 gap_20">{photos.map(({ url, category }, index) => {
-            const [width, height] = sizes[url] ?? [1200, 1200];
+            const [width, height] = sizes[url] ?? [photos[index].width ?? 1200, photos[index].height ?? 1200];
             const label = `${categoryLabels[category] ?? "Foto"} ${title}`;
             return <Item key={`${url}-${index}`} original={url} thumbnail={url} width={width} height={height} alt={label}>
                 {({ ref, open }) => <button type="button" onClick={open} aria-label={`Buka foto ${index + 1}: ${label}`} style={{padding:0,border:0,background:"none",borderRadius:12,overflow:"hidden"}}>

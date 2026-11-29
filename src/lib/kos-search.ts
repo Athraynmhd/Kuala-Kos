@@ -1,4 +1,4 @@
-import { budgetOptionsByPeriod, cityOptions } from "@/data/filter-options";
+import { budgetOptionsByPeriod } from "@/data/filter-options";
 import { formatRupiah, periodLabels, type RentPeriod } from "@/lib/kos";
 
 export const kosTypes = ["Semua Tipe", "Kos Putra", "Kos Putri"];
@@ -47,7 +47,8 @@ export function readKosFilters(query: URLSearchParams): KosFilters {
     const minArea = Number.parseInt(query.get("minArea") ?? query.get("minSize") ?? "0", 10);
     const period = pick("period", ["monthly", "sixMonths", "yearly"], "monthly") as RentPeriod;
     return {
-        keyword: (query.get("keyword") ?? "").slice(0, 200), city: pick("city", cityOptions, defaultKosFilters.city),
+        keyword: (query.get("keyword") ?? "").slice(0, 200), // Kawasan bisa ditambah admin; API mengabaikan nama yang tidak dikenal dengan hasil kosong.
+        city: (query.get("city") ?? "").trim().slice(0, 80) || defaultKosFilters.city,
         kosType: pick("kosType", kosTypes, defaultKosFilters.kosType), period, budget: pick("budget", budgetOptionsByPeriod[period], defaultKosFilters.budget),
         bathroomType: pick("bathroomType", bathroomTypes, legacyBathroom), electricity: pick("electricity", electricityOptions, defaultKosFilters.electricity),
         minArea: [9,12,15,16].includes(minArea) ? minArea : 0,

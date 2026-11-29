@@ -28,6 +28,10 @@ export default function AccountPanel() {
             <h4 id="profil" className="mb_16">Profil</h4>
             <p className="mb_8">Nomor HP: <strong>{me.phone}</strong> {!me.phone_verified && <span className="text_secondary-color">(belum diverifikasi)</span>}</p>
             <p className="mb_16">Peran: {me.roles.map(role => roleLabels[role] ?? role).join(", ")}</p>
+            <p className="mb_16 d-flex flex-wrap gap_16">
+                <Link href="/pemilik" className="link">{me.roles.includes("owner") ? "Dasbor Pemilik" : "Daftar sebagai pemilik kos"}</Link>
+                {(me.roles.includes("admin") || me.roles.includes("superadmin")) && <Link href="/admin" className="link">Panel Admin</Link>}
+            </p>
             <form className="form-account d-flex gap_12 flex-wrap align-items-end" onSubmit={async event => {
                 event.preventDefault();
                 const result = await send<User>("PATCH", "/me", { name: new FormData(event.currentTarget).get("name") });

@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
             headers: [
                 { key: "X-Content-Type-Options", value: "nosniff" },
                 { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-                { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+                { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=()" },
                 // Mencegah halaman dibingkai situs lain (clickjacking). CSP lengkap menyusul bersama halaman akun.
                 { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
                 { key: "X-Frame-Options", value: "DENY" },
@@ -28,7 +28,12 @@ const nextConfig: NextConfig = {
     },
     // Browser memanggil API lewat origin yang sama; tidak perlu CORS.
     async rewrites() {
-        return [{ source: "/api/v1/:path*", destination: `${process.env.API_URL ?? "http://localhost:8080"}/api/v1/:path*` }];
+        const api = process.env.API_URL ?? "http://localhost:8080";
+        return [
+            { source: "/api/v1/:path*", destination: `${api}/api/v1/:path*` },
+            // Foto unggahan pemilik disajikan API.
+            { source: "/media/:name", destination: `${api}/media/:name` },
+        ];
     },
 };
 

@@ -17,6 +17,8 @@ export default function ManagerContact({ property }: { property: Property }) {
     const [reporting, setReporting] = useState(false);
     const [busy, setBusy] = useState(false);
     const toLogin = () => window.location.assign(loginHref(property.href));
+    // Selama status masuk belum diketahui, tombol dinonaktifkan agar pengguna yang sudah masuk tidak dikirim ke halaman login.
+    const loading = me === undefined;
 
     useEffect(() => {
         if (me) send<{ items: { id: number }[] }>("GET", "/me/favorites").then(result => {
@@ -33,7 +35,7 @@ export default function ManagerContact({ property }: { property: Property }) {
             <p className="text-body-default"><strong>Menghubungi pemilik bukan pemesanan.</strong> Kamar belum tertahan sampai Anda sepakat langsung dengan pemilik.</p>
         </div></div>
         <div className="d-grid gap_12">
-            <button type="button" className="tf-btn btn-bg-1 w-full" disabled={busy} onClick={async () => {
+            <button type="button" className="tf-btn btn-bg-1 w-full" disabled={busy || loading} onClick={async () => {
                 if (!me) return toLogin();
                 // Jendela dibuka lebih dulu agar tidak diblokir browser, lalu diarahkan setelah API menjawab.
                 const tab = window.open("", "_blank");
@@ -44,13 +46,13 @@ export default function ManagerContact({ property }: { property: Property }) {
                 else if (result.ok) window.location.assign(result.data.whatsapp_url);
                 else { tab?.close(); setStatus(result.detail); }
             }}><span>{me === null ? "Masuk untuk Hubungi via WhatsApp" : "Hubungi via WhatsApp"}</span><span className="bg-effect" /></button>
-            <button type="button" className="tf-btn btn-border w-full" aria-pressed={saved} onClick={async () => {
+            <button type="button" className="tf-btn btn-border w-full" aria-pressed={saved} disabled={loading} onClick={async () => {
                 if (!me) return toLogin();
                 const result = await send(saved ? "DELETE" : "PUT", `/me/favorites/${property.id}`);
                 if (result.ok) setSaved(!saved);
                 setStatus(result.ok ? (saved ? "Dihapus dari simpanan." : "Kos disimpan. Lihat di Akun Saya.") : result.detail);
             }}><span>{saved ? "Tersimpan" : "Simpan Kos"}</span></button>
-            <button type="button" className="link text-button" style={{ background: "none", border: 0 }} aria-expanded={reporting} onClick={() => me ? setReporting(!reporting) : toLogin()}>
+            <button type="button" className="link text-button" style={{ background: "none", border: 0 }} aria-expanded={reporting} disabled={loading} onClick={() => me ? setReporting(!reporting) : toLogin()}>
                 Laporkan iklan ini
             </button>
         </div>

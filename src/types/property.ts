@@ -38,6 +38,6 @@ export type Property = {
     deposit?: number;
     minimumMonths?: number;
     otherFees?: string;
-    photos?: { url: string; category: string }[];
+    photos?: { url: string; category: string; width?: number | null; height?: number | null }[];
     nearby?: { name: string; category: string; distanceM: number }[];
 };

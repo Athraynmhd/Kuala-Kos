@@ -4,9 +4,12 @@ Butuh web di BASE_URL (bawaan http://localhost:3000) yang terhubung ke API beris
 """
 import os
 import re
+from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 BASE = os.environ.get("BASE_URL", "http://localhost:3000")
+SHOTS = Path("artifacts/e2e")
+SHOTS.mkdir(parents=True, exist_ok=True)
 rupiah = lambda text: int(re.sub(r"\D", "", text))
 
 with sync_playwright() as p:
@@ -21,6 +24,8 @@ with sync_playwright() as p:
     expect(count).to_have_text(re.compile(r"^12 kos ditemukan"))
     expect(page.locator(".card-house")).to_have_count(9)
     expect(page.locator(".leaflet-marker-icon").first).to_be_visible()
+    page.screenshot(path=str(SHOTS / "cari.png"))
+    page.locator(".section-properties").screenshot(path=str(SHOTS / "cari-daftar.png"))
 
     page.goto(f"{BASE}/listing-topmap-grid?kosType=Kos+Putri&sort=Harga+Terendah")
     expect(count).to_have_text(re.compile(r"^6 kos ditemukan"))
@@ -50,6 +55,10 @@ with sync_playwright() as p:
     expect(page.get_by_text("Belum diketahui").first).to_be_visible()
     expect(page.get_by_text("Tempat Terdekat")).to_be_visible()
     assert "| Kuala Kos" in page.title()
+    page.screenshot(path=str(SHOTS / "detail.png"), full_page=True)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.screenshot(path=str(SHOTS / "detail-ponsel.png"), full_page=True)
+    page.set_viewport_size({"width": 1280, "height": 900})
 
     for old in ["/kos/1", "/kos/judul-lama-1", "/property-details-2/1"]:
         page.goto(BASE + old)

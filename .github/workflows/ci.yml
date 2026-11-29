@@ -22,4 +22,5 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: node scripts/rate_limit_check.ts
+      - run: node scripts/safe_next_check.ts
       - run: npm run build

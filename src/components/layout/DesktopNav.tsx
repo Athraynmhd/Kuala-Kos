@@ -37,7 +37,7 @@ export default function DesktopNav() {
                                     ? "has-child"
                                     : ""
                             } ${
-                                (item.href === pathname || (item.href === "/listing-topmap-grid" && pathname.startsWith("/property-details-2/"))) || item.links &&
+                                (item.href === pathname || (item.href === "/listing-topmap-grid" && pathname.startsWith("/kos/"))) || item.links &&
                                 item.links.some((el) => {
                                     if (!el.href) return false;
                                     const target = el.href.split("/")[1];

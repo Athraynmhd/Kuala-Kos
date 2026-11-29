@@ -10,7 +10,7 @@ import FacilityDialog from "@/components/kos/FacilityDialog";
 export default function KosSearchFilters({filters,onChange,onSearch}:{filters:KosFilters;onChange:(filters:KosFilters)=>void;onSearch:()=>void}) {
     const id=useId();
     const [open,setOpen]=useState(false);
-    const count=activeKosFilters(filters).filter(item=>!["keyword","city","kosType","budget","period"].includes(item.key)).length;
+    const count=activeKosFilters(filters).filter(item=>!["keyword","city","kosType","budget","period","bbox"].includes(item.key)).length;
     const update=(patch:Partial<KosFilters>)=>onChange({...filters,...patch});
     const select=(label:string,key:"city"|"kosType"|"budget",options:string[])=><KosSelect id={`${id}-${key}`} name={key} label={label} value={filters[key]} options={options} onChange={value=>update({[key]:value})} />;
     return <div className="flat-tab flat-tab-form">

@@ -1,38 +1,43 @@
+import type { RentPeriod } from "@/lib/kos";
+
+export type AvailabilityStatus = "available" | "needs_confirmation" | "full" | "unknown";
+
+export type Availability = {
+    status: AvailabilityStatus;
+    availableRooms?: number;
+    /** ISO 8601 */
+    confirmedAt?: string;
+};
+
+/** Kos dalam bentuk yang dipakai komponen. `undefined` berarti belum diketahui. */
 export type Property = {
     id: number;
-    imgSrc: string;
-    imgSrc2?: string;
-    imgSrc3?: string;
-    imgWidth?: number;
-    imgHeight?: number;
-    alt?: string;
-    address: string;
+    slug: string;
+    href: string;
     title: string;
-    beds?: number;
-    baths?: number;
-    sqft?: number;
-    roomWidth?: number;
-    roomLength?: number;
-    categories: string;
+    /** Kawasan dan kabupaten/kota, bukan alamat lengkap. */
+    address: string;
+    city: string;
+    areaSlug: string;
+    categories: "Kos Putra" | "Kos Putri";
+    imgSrc: string;
+    /** [longitude, latitude] titik publik yang sudah disamarkan. */
+    coordinates: [number, number];
+    prices: Partial<Record<RentPeriod, number>>;
+    availability: Availability;
     bathroomType?: "Dalam" | "Luar/Bersama";
     electricityIncluded?: boolean;
-    availableRooms?: number;
-    type: string;
-    lat?: number;
-    long?: number;
-    filterOptions?: string[];
-    features?: string[];
-    roomFacilities?: string[];
-    sharedFacilities?: string[];
-    rules?: string[];
-    price: number;
-    periodPrices?: { sixMonths?: number; yearly?: number };
-    coordinates: [number, number];
-    garages: number;
+    roomFacilities: string[];
+    sharedFacilities: string[];
+    rules: string[];
     description?: string;
-    city: string;
-    authorAvatar?: string;
-    authorName?: string;
-    authorPosition?: string;
-    authorDesc?: string;
+    roomWidth?: number;
+    roomLength?: number;
+    areaM2?: number;
+    waterIncluded?: boolean;
+    deposit?: number;
+    minimumMonths?: number;
+    otherFees?: string;
+    photos?: { url: string; category: string }[];
+    nearby?: { name: string; category: string; distanceM: number }[];
 };

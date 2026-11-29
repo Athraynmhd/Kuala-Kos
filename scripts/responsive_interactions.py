@@ -34,7 +34,7 @@ with sync_playwright() as p:
         box = options.bounding_box()
         assert box["x"] >= -1 and box["x"] + box["width"] <= width + 1
         page.keyboard.press("Escape")
-        page.goto("http://localhost:3000/property-details-2/1")
+        page.goto("http://localhost:3000/kos/kos-putri-darussalam-1")
         for name in ["Ukuran Kamar", "Lokasi", "Galeri Foto"]:
             tab = page.get_by_role("tab", name=name)
             tab.click()

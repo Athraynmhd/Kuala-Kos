@@ -10,6 +10,7 @@ import PropertyTabs from "@/components/kos/details/PropertyTabs";
 import RentalCalculator from "@/components/kos/details/RentalCalculator";
 import ManagerContact from "@/components/kos/details/ManagerContact";
 import RouteCard from "@/components/kos/details/RouteCard";
+import NearbyPlaces from "@/components/kos/details/NearbyPlaces";
 
 
 export default function PropertyDetails({ property }: { property: Property }) {
@@ -25,8 +26,8 @@ export default function PropertyDetails({ property }: { property: Property }) {
                             <Image
                                 width={1290}
                                 height={680}
-                                src="/images/kos/section-properties-details-4.jpg"
-                                alt={`Ilustrasi hunian ${property.title}`}
+                                src={property.imgSrc}
+                                alt={`Foto ${property.title}`}
                                 sizes="(max-width: 1290px) 94vw, 1290px"
                                 style={{width:"100%",height:"auto",aspectRatio:"1290/680",objectFit:"cover"}}
                                 priority
@@ -53,6 +54,9 @@ export default function PropertyDetails({ property }: { property: Property }) {
                     <div className="properties-calculator tf-spacing-8">
                         <RentalCalculator key={property.id} property={property} />
                     </div>
+                    {property.nearby && property.nearby.length > 0 && <div className="tf-spacing-8 pt-0">
+                        <NearbyPlaces places={property.nearby} />
+                    </div>}
                     <div className="properties-nearby tf-spacing-8 pt-0">
                         <NeighborhoodChecklist />
                     </div>

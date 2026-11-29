@@ -1,6 +1,5 @@
-import type { Property } from "@/types/property";
 import { budgetOptionsByPeriod, cityOptions } from "@/data/filter-options";
-import { formatRupiah, matchesBudget, periodLabels, periodPrice, type RentPeriod } from "@/lib/kos";
+import { formatRupiah, periodLabels, type RentPeriod } from "@/lib/kos";
 
 export const kosTypes = ["Semua Tipe", "Kos Putra", "Kos Putri"];
 export const bathroomTypes = ["Semua Kamar Mandi", "Dalam", "Luar/Bersama"];
@@ -21,16 +20,24 @@ export type KosFilters = {
     bathroomType: string; electricity: string; minArea: number;
     minPrice: number | null; maxPrice: number | null;
     availableOnly: boolean; features: string[];
+    /** Batas area peta "barat,selatan,timur,utara" dari tombol "Cari di area ini". */
+    bbox: string | null;
 };
 export const defaultKosFilters: KosFilters = {
     keyword: "", city: "Semua Lokasi", kosType: kosTypes[0], budget: "Semua Harga", period: "monthly",
     bathroomType: bathroomTypes[0], electricity: electricityOptions[0], minArea: 0,
-    minPrice: null, maxPrice: null, availableOnly: false, features: [],
+    minPrice: null, maxPrice: null, availableOnly: false, features: [], bbox: null,
 };
 const amount = (value: string | null) => {
     if (value === null || !/^\d{1,9}$/.test(value)) return null;
     return Number(value);
 };
+function validBbox(value: string | null) {
+    const parts = value?.split(",").map(Number);
+    if (!parts || parts.length !== 4 || parts.some(part => !Number.isFinite(part))) return null;
+    const [west, south, east, north] = parts;
+    return west >= -180 && east <= 180 && south >= -90 && north <= 90 && west < east && south < north ? parts.map(part => part.toFixed(5)).join(",") : null;
+}
 export function readKosFilters(query: URLSearchParams): KosFilters {
     const pick = (key: string, options: readonly string[], fallback: string) => {
         const value = query.get(key);
@@ -46,6 +53,7 @@ export function readKosFilters(query: URLSearchParams): KosFilters {
         minArea: [9,12,15,16].includes(minArea) ? minArea : 0,
         minPrice: amount(query.get("minPrice")), maxPrice: amount(query.get("maxPrice")), availableOnly: query.get("availableOnly") === "1",
         features: [...new Set(query.getAll("feature").map(item => legacyNames[item] ?? item))].filter(item => availableFeatures.includes(item)),
+        bbox: validBbox(query.get("bbox")),
     };
 }
 export function writeKosFilters(filters: KosFilters) {
@@ -57,33 +65,8 @@ export function writeKosFilters(filters: KosFilters) {
     if (filters.maxPrice !== null) query.set("maxPrice", String(filters.maxPrice));
     if (filters.availableOnly) query.set("availableOnly", "1");
     filters.features.forEach(feature => query.append("feature", feature));
+    if (filters.bbox) query.set("bbox", filters.bbox);
     return query;
-}
-const normalize = (value: string) => value.toLocaleLowerCase("id-ID").replace(/[-\s]+/g, " ").trim();
-function hasFacility(property: Property, feature: string) {
-    const [scope, ...parts] = feature.split(":");
-    const name = parts.join(":");
-    if (scope === "room") return (property.roomFacilities ?? property.features ?? []).includes(name);
-    if (scope === "shared") return (property.sharedFacilities ?? (name === "Wi-Fi" ? [] : property.features) ?? []).includes(name);
-    if (scope === "rule") return (property.rules ?? property.features ?? []).includes(name);
-    return false;
-}
-export function filterKos(properties: Property[], filters: KosFilters) {
-    const keyword = normalize(filters.keyword);
-    return properties.filter(property => {
-        if (filters.city !== "Semua Lokasi" && property.city !== filters.city) return false;
-        if (filters.kosType !== kosTypes[0] && property.categories !== filters.kosType) return false;
-        const price = periodPrice(property, filters.period);
-        if (price === undefined || !matchesBudget(price, filters.budget)) return false;
-        if (filters.minPrice !== null && price < filters.minPrice) return false;
-        if (filters.maxPrice !== null && price > filters.maxPrice) return false;
-        if (filters.bathroomType !== bathroomTypes[0] && property.bathroomType !== filters.bathroomType) return false;
-        if (filters.electricity !== electricityOptions[0] && property.electricityIncluded !== (filters.electricity === "Termasuk Sewa")) return false;
-        if (filters.availableOnly && !(property.availableRooms && property.availableRooms > 0)) return false;
-        if (filters.minArea && (property.sqft === undefined || property.sqft < filters.minArea)) return false;
-        if (!filters.features.every(feature => hasFacility(property, feature))) return false;
-        return !keyword || normalize(`${property.title} ${property.address}`).includes(keyword);
-    });
 }
 export function activeKosFilters(filters: KosFilters): { key: keyof KosFilters; label: string; feature?: string }[] {
     const items: { key: keyof KosFilters; label: string; feature?: string }[] = [];
@@ -95,6 +78,7 @@ export function activeKosFilters(filters: KosFilters): { key: keyof KosFilters; 
     if (filters.minPrice !== null) items.push({key:"minPrice",label:`Min. ${formatRupiah(filters.minPrice)}`});
     if (filters.maxPrice !== null) items.push({key:"maxPrice",label:`Maks. ${formatRupiah(filters.maxPrice)}`});
     if (filters.availableOnly) items.push({key:"availableOnly",label:"Kamar tersedia"});
+    if (filters.bbox) items.push({key:"bbox",label:"Area peta"});
     filters.features.forEach(feature => { const [scope,...name] = feature.split(":"); items.push({key:"features",label:`${name.join(":")} \u00b7 ${scope === "room" ? "Kamar" : scope === "shared" ? "Bersama" : "Aturan"}`,feature}); });
     return items;
 }

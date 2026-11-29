@@ -150,7 +150,7 @@ function RoomsStep({ detail, amenities, onChange }: { detail: OwnerDetail; ameni
             }}>
                 <div><label htmlFor={`stock-${room.id}`} className="form-label mb_8">Kamar tersedia</label>
                     <input id={`stock-${room.id}`} name="available" type="number" min={0} max={500} required defaultValue={room.available_rooms ?? ""} style={{ width: 120 }} /></div>
-                <button type="submit" className="tf-btn btn-bg-1 btn-px-24"><span>Simpan Stok</span></button>
+                <button type="submit" className="tf-btn btn-bg-1 btn-px-24" aria-label={`Simpan Stok ${room.name}`}><span>Simpan Stok</span></button>
                 <span>{room.availability_confirmed_at ? `Dikonfirmasi ${formatDate(room.availability_confirmed_at)}` : "Belum dikonfirmasi"}</span>
             </form>
             <div className="d-flex gap_12">

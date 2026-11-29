@@ -160,7 +160,7 @@ with sync_playwright() as p:
     # Pemilik memperbarui stok; admin menangguhkan, kos hilang dari pencarian.
     owner.goto(BASE + kos_path)
     owner.locator("input[name=available]").first.fill("1")
-    owner.get_by_role("button", name="Simpan Stok").click()
+    owner.get_by_role("button", name=re.compile("^Simpan Stok")).first.click()
     expect(owner.get_by_role("status").filter(has_text="tersimpan")).to_be_visible()
     admin.goto(BASE + kos_path)
     admin.get_by_label("Alasan (wajib untuk perbaikan, penangguhan, dan arsip)").fill("Uji penangguhan otomatis")

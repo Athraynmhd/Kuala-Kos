@@ -21,6 +21,7 @@ with sync_playwright() as p:
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: "Content Security Policy" in m.text and errors.append("CSP: " + m.text))
 
     # Belum masuk: tombol mengarah ke login dan kembali ke kos yang sama.
     page.goto(BASE + DETAIL)

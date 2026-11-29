@@ -64,6 +64,8 @@ function DataStep({ me, detail, areas, amenities, onSaved }: { me: User; detail:
     const [point, setPoint] = useState(detail ? { lat: detail.lat, lng: detail.lng } : null);
     const [message, setMessage] = useState("");
     const [failed, setFailed] = useState(false);
+    // Tombol dinonaktifkan selama menyimpan agar klik ganda tidak membuat dua draf.
+    const [saving, setSaving] = useState(false);
     const staff = isStaff(me.roles);
     const pending = detail?.pending_revision as Partial<PropertyInput> | null | undefined;
     const reviewed = detail && (detail.status === "published" || detail.status === "suspended");
@@ -81,9 +83,11 @@ function DataStep({ me, detail, areas, amenities, onSaved }: { me: User; detail:
                 lat: point.lat, lng: point.lng, shared_amenities: f.getAll("shared"), rules: f.getAll("rule"),
             };
             if (!detail && staff && f.get("owner_phone")) Object.assign(body, { owner_phone: f.get("owner_phone"), consent: f.get("consent") === "on" });
+            setSaving(true);
             const result = detail ? await send<{ pending_review: boolean }>("PUT", `/owner/properties/${detail.id}`, body) : await send<{ id: number }>("POST", "/owner/properties", body);
             setFailed(!result.ok);
-            if (!result.ok) return setMessage(result.detail);
+            if (!result.ok) { setSaving(false); return setMessage(result.detail); }
+            setSaving(false);
             setMessage(detail && (result.data as { pending_review: boolean }).pending_review ? "Tersimpan. Perubahan utama menunggu pemeriksaan admin." : "Tersimpan.");
             onSaved(detail ? undefined : (result.data as { id: number }).id);
         }}>
@@ -114,7 +118,7 @@ function DataStep({ me, detail, areas, amenities, onSaved }: { me: User; detail:
             <Checks legend="Fasilitas bersama" name="shared" items={amenities.filter(a => a.scope === "shared")} checked={detail?.shared_amenities} />
             <Checks legend="Aturan dan akses" name="rule" items={amenities.filter(a => a.scope === "rule")} checked={detail?.rules} />
             {message && <p role={failed ? "alert" : "status"} style={failed ? errorStyle : undefined}>{message}</p>}
-            <button type="submit" className="tf-btn btn-bg-1 btn-px-28"><span>{detail ? "Simpan Data" : "Buat Draf"}</span></button>
+            <button type="submit" className="tf-btn btn-bg-1 btn-px-28" disabled={saving}><span>{saving ? "Menyimpan…" : detail ? "Simpan Data" : "Buat Draf"}</span></button>
         </form>
     </section>;
 }
@@ -166,6 +170,7 @@ function RoomsStep({ detail, amenities, onChange }: { detail: OwnerDetail; ameni
 
 function RoomForm({ propertyId, room, amenities, onDone, onCancel }: { propertyId: number; room: OwnerRoom | null; amenities: Amenity[]; onDone: () => void; onCancel?: () => void }) {
     const [error, setError] = useState("");
+    const [saving, setSaving] = useState(false);
     const field = (id: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) =>
         <div><label htmlFor={id} className="form-label mb_8">{label}</label><input id={id} {...props} /></div>;
     return <form className="form-account d-grid gap_16" style={{ background: "#f7f8f6", borderRadius: 12, padding: 16 }} onSubmit={async event => {
@@ -179,7 +184,9 @@ function RoomForm({ propertyId, room, amenities, onDone, onCancel }: { propertyI
             deposit: num(f.get("deposit")), minimum_months: num(f.get("minimum")), other_fees: String(f.get("other") ?? "").trim() || null,
             available_rooms: num(f.get("available")), prices, amenities: f.getAll("amenity").map(String),
         };
+        setSaving(true);
         const result = room ? await send("PUT", `/owner/rooms/${room.id}`, body) : await send("POST", `/owner/properties/${propertyId}/rooms`, body);
+        setSaving(false);
         if (result.ok) onDone(); else setError(result.detail);
     }}>
         <h6>{room ? `Ubah ${room.name}` : "Tipe kamar baru"}</h6>
@@ -203,7 +210,7 @@ function RoomForm({ propertyId, room, amenities, onDone, onCancel }: { propertyI
         {field("room-other", "Biaya lain (opsional)", { name: "other", maxLength: 300, defaultValue: room?.other_fees ?? "", placeholder: "Contoh: sampah Rp20.000/bulan" })}
         <Checks legend="Fasilitas kamar" name="amenity" items={amenities} checked={room?.amenities} />
         {error && <p role="alert" style={errorStyle}>{error}</p>}
-        <div className="d-flex gap_12"><button type="submit" className="tf-btn btn-bg-1 btn-px-28"><span>Simpan Tipe Kamar</span></button>
+        <div className="d-flex gap_12"><button type="submit" className="tf-btn btn-bg-1 btn-px-28" disabled={saving}><span>{saving ? "Menyimpan…" : "Simpan Tipe Kamar"}</span></button>
             {onCancel && <button type="button" className="tf-btn btn-border btn-px-24" onClick={onCancel}>Batal</button>}</div>
     </form>;
 }

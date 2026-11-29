@@ -80,5 +80,13 @@ export function fromDetail(d: ListingDetail): Property {
         waterIncluded: value(room?.water_included), deposit: value(room?.deposit),
         minimumMonths: value(room?.minimum_months), otherFees: value(room?.other_fees),
         photos: d.photos, nearby: d.nearby.map(place => ({ name: place.name, category: place.category, distanceM: place.distance_m })),
+        roomTypes: d.room_types.map(r => ({
+            id: r.id, name: r.name, width: value(r.width_m), length: value(r.length_m), areaM2: value(r.area_m2),
+            bathroom: r.bathroom ? bathroom[r.bathroom] : undefined, electricityIncluded: value(r.electricity_included),
+            waterIncluded: value(r.water_included), deposit: value(r.deposit), minimumMonths: value(r.minimum_months),
+            otherFees: value(r.other_fees), amenities: r.amenities, availability: availability(r.availability),
+            prices: Object.fromEntries((Object.entries(periodKey) as [RentPeriod, keyof typeof r.prices][])
+                .filter(([, key]) => r.prices[key] !== undefined).map(([period, key]) => [period, r.prices[key]])),
+        })),
     };
 }

@@ -17,6 +17,7 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: "Content Security Policy" in m.text and errors.append("CSP: " + m.text))
     count = page.get_by_role("status").filter(has_text="kos ditemukan")
 
     # Pencarian, filter dari URL lama, dan peta.

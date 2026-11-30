@@ -8,6 +8,7 @@ import "@/styles/template/app.scss";
 import "@/styles/forms.css";
 import "@/styles/responsive.css";
 import "@/styles/map-controls.css";
+import "@/styles/dashboard.css";
 import BackToTop from "@/components/ui/BackToTop";
 import ClientScriptsLoader from "@/components/ui/ClientScriptsLoader";
 import Script from "next/script";

@@ -10,6 +10,7 @@ export const footerSections: FooterSection[] = [
         { href: "/contacts", label: "Kontak" },
         { href: "/FAQs", label: "Pertanyaan Umum" },
         { href: "/privacy-policy", label: "Kebijakan Privasi" },
+        { href: "/syarat-layanan", label: "Syarat Layanan" },
         { href: "/login", label: "Masuk / Daftar" },
     ] },
 ];

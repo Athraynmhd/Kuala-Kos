@@ -16,7 +16,7 @@ export default function RegisterForm() {
             }
             setBusy(true);
             setError("");
-            const result = await send<User>("POST", "/auth/register", { name: form.get("name"), phone: form.get("phone"), password: form.get("password") });
+            const result = await send<User>("POST", "/auth/register", { name: form.get("name"), phone: form.get("phone"), password: form.get("password"), accept_terms: form.get("terms") === "on" });
             if (result.ok) {
                 window.location.assign(safeNext(new URLSearchParams(window.location.search).get("next")));
                 return;
@@ -25,7 +25,7 @@ export default function RegisterForm() {
             setBusy(false);
         }}>
             <h3 className="text-center mb_24">Daftar di Kuala Kos</h3>
-            <p className="mb_24">Akun dipakai untuk menyimpan kos, menghubungi pemilik, dan melaporkan iklan. Pendaftaran pemilik kos menyusul.</p>
+            <p className="mb_24">Akun dipakai untuk menyimpan kos, menghubungi pemilik, dan melaporkan iklan. Pemilik kos memakai akun yang sama, lalu mengajukan diri di halaman Pemilik.</p>
             <label htmlFor="register-name" className="form-label mb_8">Nama Lengkap</label>
             <fieldset className="mb_20"><input id="register-name" name="name" type="text" autoComplete="name" maxLength={120} placeholder="Masukkan nama lengkap" required /></fieldset>
             <label htmlFor="register-phone" className="form-label mb_8">Nomor HP</label>
@@ -35,6 +35,10 @@ export default function RegisterForm() {
             <p className="mb_20 text-body-default">Gunakan minimal 10 karakter. Kalimat pendek yang mudah Anda ingat lebih aman daripada kata acak yang pendek.</p>
             <label htmlFor="register-confirm" className="form-label mb_8">Ulangi Password</label>
             <fieldset className="mb_20"><input id="register-confirm" name="confirm" type="password" autoComplete="new-password" required /></fieldset>
+            <label className="d-flex gap_8 mb_20" style={{ alignItems: "flex-start" }}>
+                <input name="terms" type="checkbox" required style={{ marginTop: 4 }} />
+                <span>Saya menyetujui <Link href="/syarat-layanan" className="link" target="_blank">Syarat Layanan</Link> dan <Link href="/privacy-policy" className="link" target="_blank">Kebijakan Privasi</Link>.</span>
+            </label>
             {error && <p className="mb_20" role="alert" style={{ color: "#b42318" }}>{error}</p>}
             <button type="submit" className="tf-btn btn-bg-1 w-full" disabled={busy}><span>{busy ? "Memproses…" : "Daftar"}</span></button>
             <p className="mt_20 text-center">Sudah punya akun? <Link href="/login" className="link">Masuk</Link></p>

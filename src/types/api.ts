@@ -202,7 +202,11 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Hapus akun sendiri
+         * @description Butuh password. Nama dan nomor HP dihapus, sesi, favorit, riwayat kontak, dan peran dibuang, kos milik akun diarsipkan. Superadmin tidak bisa menghapus dirinya. Dibatasi 10 kali per 15 menit.
+         */
+        delete: operations["deleteMe"];
         options?: never;
         head?: never;
         /** Ubah nama */
@@ -1323,6 +1327,8 @@ export interface operations {
                     /** @description 08xx, 628xx, atau +628xx */
                     phone: string;
                     password: string;
+                    /** @description Harus true; waktu persetujuan syarat layanan dan kebijakan privasi disimpan */
+                    accept_terms: boolean;
                 };
             };
         };
@@ -1411,6 +1417,33 @@ export interface operations {
                 };
             };
             401: components["responses"]["Problem"];
+        };
+    };
+    deleteMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Akun dihapus; cookie session dihapus */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
         };
     };
     updateMe: {

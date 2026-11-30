@@ -29,6 +29,7 @@ def register(page, name, phone, password):
     page.get_by_label("Nomor HP").fill(phone)
     page.get_by_label("Password", exact=True).fill(password)
     page.get_by_label("Ulangi Password").fill(password)
+    page.get_by_label(re.compile("^Saya menyetujui")).check()
     page.get_by_role("button", name="Daftar").click()
     page.wait_for_url(BASE + "/akun")
 

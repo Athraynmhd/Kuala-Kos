@@ -61,11 +61,36 @@ export default function AccountPanel() {
 
         {me.roles.includes("superadmin") && <AdminManager />}
 
+        {!me.roles.includes("superadmin") && <DeleteAccount />}
+
         <div><button type="button" className="tf-btn btn-border btn-px-28" onClick={async () => {
             await send("POST", "/auth/logout");
             window.location.assign("/");
         }}>Keluar</button></div>
     </div></div></div>;
+}
+
+function DeleteAccount() {
+    const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
+    return <section aria-labelledby="hapus-akun">
+        <h4 id="hapus-akun" className="mb_8">Hapus Akun</h4>
+        <p className="mb_16">Nama dan nomor HP dihapus, semua sesi dicabut, kos tersimpan dan catatan kontak dibuang, dan kos milik Anda diturunkan dari pencarian. Tindakan ini tidak bisa dibatalkan.</p>
+        <form className="form-account d-flex gap_12 flex-wrap align-items-end" onSubmit={async event => {
+            event.preventDefault();
+            if (!window.confirm("Hapus akun secara permanen?")) return;
+            setBusy(true);
+            const result = await send("DELETE", "/me", { password: new FormData(event.currentTarget).get("password") });
+            if (result.ok) { window.location.assign("/"); return; }
+            setError(result.detail);
+            setBusy(false);
+        }}>
+            <div style={{ flex: "1 1 240px" }}><label htmlFor="delete-password" className="form-label mb_8">Password untuk konfirmasi</label>
+                <fieldset><input id="delete-password" name="password" type="password" autoComplete="current-password" required /></fieldset></div>
+            <button type="submit" className="tf-btn btn-border btn-px-28" disabled={busy}><span>{busy ? "Menghapus…" : "Hapus Akun"}</span></button>
+        </form>
+        {error && <p className="mt_12" role="alert" style={errorStyle}>{error}</p>}
+    </section>;
 }
 
 /** Hanya tampil untuk superadmin; API tetap memeriksa peran pada setiap permintaan. */

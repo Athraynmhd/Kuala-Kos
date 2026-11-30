@@ -72,12 +72,13 @@ with sync_playwright() as p:
     admin.get_by_role("tab", name="Pengajuan Pemilik").click()
     item = admin.locator("li").filter(has_text=owner_phone.replace("0", "+62", 1))
     item.get_by_role("button", name="Setujui").click()
-    expect(admin.get_by_role("status").filter(has_text="Tersimpan.")).to_be_visible()
+    expect(admin.get_by_role("status").filter(has_text="Pemilik disetujui.")).to_be_visible()
 
     # Pemilik membuat draf, tipe kamar, foto, lalu mengirim.
     owner.goto(BASE + "/pemilik")
     owner.get_by_role("link", name="Tambah Kos").first.click()
-    owner.get_by_label("Nama kos").fill(kos_name)
+    owner.wait_for_url(BASE + "/pemilik/kos/baru")
+    owner.get_by_label("Nama kos", exact=True).fill(kos_name)
     owner.get_by_label("Kawasan").select_option("rukoh")
     owner.get_by_label("Tipe kos").select_option("putri")
     owner.get_by_label("Alamat lengkap (tidak ditampilkan ke publik)").fill("Jl. Uji Rahasia No. 1, Rukoh")
@@ -128,7 +129,13 @@ with sync_playwright() as p:
 
     # Admin meminta perbaikan, pemilik mengirim ulang, admin menyetujui.
     admin.goto(BASE + "/admin")
-    admin.get_by_role("link", name=kos_name).click()
+    # Ringkasan menampilkan jumlah antrean di menu dan kos ini di antrean terlama.
+    expect(admin.get_by_role("tab", name=re.compile("^Pemeriksaan Kos"))).to_contain_text(re.compile(r"\d"))
+    admin.set_viewport_size({"width": 360, "height": 780})
+    assert admin.evaluate("document.documentElement.scrollWidth <= innerWidth"), "ringkasan admin melebar di 360 px"
+    admin.set_viewport_size({"width": 1280, "height": 900})
+    admin.get_by_role("tab", name=re.compile("^Pemeriksaan Kos")).click()
+    admin.get_by_role("link", name=kos_name, exact=True).click()
     admin.get_by_role("button", name="Minta Perbaikan").click()
     expect(admin.get_by_role("alert").filter(has_text="alasan")).to_be_visible()
     admin.get_by_label("Alasan (wajib untuk perbaikan, penangguhan, dan arsip)").fill("Foto depan kurang terang")
@@ -163,6 +170,19 @@ with sync_playwright() as p:
     owner.locator("input[name=available]").first.fill("1")
     owner.get_by_role("button", name=re.compile("^Simpan Stok")).first.click()
     expect(owner.get_by_role("status").filter(has_text="tersimpan")).to_be_visible()
+
+    # Dasbor pemilik: stok diubah langsung dari daftar, seperti stok produk.
+    owner.goto(BASE + "/pemilik")
+    row = owner.locator("li.kk-item").filter(has_text=kos_name)
+    expect(row.get_by_text("Tayang", exact=True)).to_be_visible()
+    expect(row.get_by_label("Kamar tersedia Standar")).to_have_value("1")
+    row.get_by_role("button", name="Tambah stok Standar").click()
+    row.get_by_role("button", name="Simpan stok").click()
+    expect(row.get_by_role("status").filter(has_text="Stok tersimpan.")).to_be_visible()
+    expect(row.get_by_label("Kamar tersedia Standar")).to_have_value("2")
+    owner.set_viewport_size({"width": 360, "height": 780})
+    assert owner.evaluate("document.documentElement.scrollWidth <= innerWidth"), "dasbor pemilik melebar di 360 px"
+    owner.set_viewport_size({"width": 1280, "height": 900})
     admin.goto(BASE + kos_path)
     admin.get_by_label("Alasan (wajib untuk perbaikan, penangguhan, dan arsip)").fill("Uji penangguhan otomatis")
     admin.get_by_role("button", name="Tangguhkan").click()

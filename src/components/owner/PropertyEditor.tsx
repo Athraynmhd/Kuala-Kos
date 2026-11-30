@@ -6,12 +6,12 @@ import { loginHref, send, useMe, type User } from "@/lib/session";
 import { errorStyle, isStaff, photoCategories, statusLabels, type OwnerDetail, type OwnerRoom, type PropertyInput, type RoomInput } from "@/lib/supply";
 import { formatDate, formatRupiah } from "@/lib/kos";
 import AdminActions from "@/components/owner/AdminActions";
+import { Head, Shell, StatusBadge } from "@/components/dashboard/Dashboard";
 
 const LocationPicker = dynamic(() => import("@/components/owner/LocationPicker"), { ssr: false });
 
 type Amenity = { scope: string; name: string };
 type Area = { slug: string; name: string };
-const box = { border: "1px solid #e4e4e4", borderRadius: 12, padding: 20 } as const;
 
 /** Angka dari isian; kosong berarti belum diketahui (null), bukan nol. */
 const num = (v: FormDataEntryValue | null) => (v === null || String(v).trim() === "" ? null : Number(v));
@@ -40,24 +40,33 @@ export default function PropertyEditor({ id }: { id: string }) {
         fetch("/api/v1/areas").then(r => r.json()).then(d => setAreas(d.items)).catch(() => undefined);
     }, [me, id, load]);
 
-    if (!me) return <div className="tf-container tf-spacing-1"><p role="status">Memuat…</p></div>;
-    if (!isNew && !detail) return <div className="tf-container tf-spacing-1"><p role={error ? "alert" : "status"} style={error ? errorStyle : undefined}>{error || "Memuat…"}</p></div>;
+    if (!me) return <Shell title="Kelola Kos"><p role="status">Memuat…</p></Shell>;
+    if (!isNew && !detail) return <Shell title="Kelola Kos"><p role={error ? "alert" : "status"} style={error ? errorStyle : undefined}>{error || "Memuat…"}</p></Shell>;
 
-    const steps = isNew ? [] : [["data", "1. Lokasi & Data"], ["kamar", "2. Tipe Kamar & Harga"], ["foto", "3. Foto"], ["kirim", "4. Periksa & Kirim"]];
-    return <div className="tf-container tf-spacing-1"><div className="row justify-content-center"><div className="col-lg-9 d-grid gap_32">
-        <div>
-            <p className="mb_8"><Link href="/pemilik" className="link">← Kos Saya</Link></p>
-            <h4>{isNew ? "Tambah Kos" : detail!.name}</h4>
-            {detail && <p className="mt_8">Status: <strong>{statusLabels[detail.status]}</strong>{detail.status === "published" && <> · <Link href={`/kos/${detail.slug}-${detail.id}`} className="link">Lihat halaman publik</Link></>}</p>}
-            {detail?.review_note && <p className="mt_8" role="alert" style={errorStyle}>Catatan admin: {detail.review_note}</p>}
-            {steps.length > 0 && <nav aria-label="Langkah" className="d-flex flex-wrap gap_12 mt_16">{steps.map(([anchor, label]) => <a key={anchor} href={`#${anchor}`} className="link">{label}</a>)}</nav>}
+    const staff = isStaff(me.roles);
+    const approvedPhotos = detail?.photos.length ?? 0;
+    // Kemajuan pengisian, ditampilkan seperti langkah checkout.
+    const steps = isNew ? [] : [
+        { anchor: "data", label: "Lokasi & Data", done: true },
+        { anchor: "kamar", label: "Tipe Kamar & Harga", done: (detail?.rooms.length ?? 0) > 0 },
+        { anchor: "foto", label: `Foto (${approvedPhotos}/4)`, done: approvedPhotos >= 4 },
+        { anchor: "kirim", label: "Periksa & Kirim", done: detail?.status !== "draft" && detail?.status !== "needs_revision" },
+    ];
+    return <Shell title="Kelola Kos">
+        <div className="d-grid gap_8">
+            <p className="d-flex flex-wrap gap_16"><Link href="/pemilik" className="link">← Kos Saya</Link>{staff && <Link href="/admin?tab=periksa" className="link">← Antrean pemeriksaan</Link>}</p>
+            <Head title={isNew ? "Tambah Kos" : detail!.name} subtitle={detail && <span className="d-inline-flex flex-wrap align-items-center gap_8"><StatusBadge status={detail.status} />{areas.find(a => a.slug === detail.area_slug)?.name}
+                {detail.status === "published" && <Link href={`/kos/${detail.slug}-${detail.id}`} className="link" target="_blank">Lihat halaman publik</Link>}</span>} />
+            {detail?.review_note && <p className="kk-note" role="alert">Catatan admin: {detail.review_note}</p>}
         </div>
-        {detail && isStaff(me.roles) && <AdminActions detail={detail} onDone={load} />}
+        {steps.length > 0 && <nav aria-label="Langkah" className="kk-tabs">{steps.map((step, i) =>
+            <a key={step.anchor} href={`#${step.anchor}`} className={`kk-tab${step.done ? " done" : ""}`} style={{ textDecoration: "none" }}>{step.done ? "✓" : i + 1} {step.label}{step.done && <span className="visually-hidden"> (selesai)</span>}</a>)}</nav>}
+        {detail && staff && <AdminActions detail={detail} onDone={load} />}
         <DataStep me={me} detail={detail} areas={areas} amenities={amenities} onSaved={newId => newId ? window.location.assign(`/pemilik/kos/${newId}`) : load()} />
         {detail && <RoomsStep detail={detail} amenities={amenities.filter(a => a.scope === "room")} onChange={load} />}
         {detail && <PhotosStep detail={detail} onChange={load} />}
         {detail && <SubmitStep detail={detail} onChange={load} />}
-    </div></div></div>;
+    </Shell>;
 }
 
 function DataStep({ me, detail, areas, amenities, onSaved }: { me: User; detail: OwnerDetail | null; areas: Area[]; amenities: Amenity[]; onSaved: (newId?: number) => void }) {
@@ -70,7 +79,7 @@ function DataStep({ me, detail, areas, amenities, onSaved }: { me: User; detail:
     const pending = detail?.pending_revision as Partial<PropertyInput> | null | undefined;
     const reviewed = detail && (detail.status === "published" || detail.status === "suspended");
 
-    return <section id="data" style={box} aria-labelledby="data-title">
+    return <section id="data" className="kk-card" aria-labelledby="data-title">
         <h5 id="data-title" className="mb_8">1. Lokasi & Data Kos</h5>
         {reviewed && <p className="mb_16">Perubahan nama, alamat, kawasan, tipe, atau titik akan diperiksa admin dulu; data lama tetap tayang. Deskripsi dan fasilitas langsung berlaku.</p>}
         {pending && <p className="mb_16" role="status">Menunggu pemeriksaan: nama “{pending.name}”, alamat “{pending.address}”.</p>}
@@ -118,7 +127,7 @@ function DataStep({ me, detail, areas, amenities, onSaved }: { me: User; detail:
             <Checks legend="Fasilitas bersama" name="shared" items={amenities.filter(a => a.scope === "shared")} checked={detail?.shared_amenities} />
             <Checks legend="Aturan dan akses" name="rule" items={amenities.filter(a => a.scope === "rule")} checked={detail?.rules} />
             {message && <p role={failed ? "alert" : "status"} style={failed ? errorStyle : undefined}>{message}</p>}
-            <button type="submit" className="tf-btn btn-bg-1 btn-px-28" disabled={saving}><span>{saving ? "Menyimpan…" : detail ? "Simpan Data" : "Buat Draf"}</span></button>
+            <button type="submit" className="kk-btn primary" disabled={saving}><span>{saving ? "Menyimpan…" : detail ? "Simpan Data" : "Buat Draf"}</span></button>
         </form>
     </section>;
 }
@@ -134,7 +143,7 @@ function Checks({ legend, name, items, checked }: { legend: string; name: string
 function RoomsStep({ detail, amenities, onChange }: { detail: OwnerDetail; amenities: Amenity[]; onChange: () => void }) {
     const [editing, setEditing] = useState<OwnerRoom | "new" | null>(detail.rooms.length === 0 ? "new" : null);
     const [message, setMessage] = useState("");
-    return <section id="kamar" style={box} aria-labelledby="kamar-title">
+    return <section id="kamar" className="kk-card" aria-labelledby="kamar-title">
         <h5 id="kamar-title" className="mb_8">2. Tipe Kamar, Harga & Stok</h5>
         <p className="mb_16">Harga dan stok langsung berlaku. Perbarui stok minimal tiap 10 hari agar kos tetap tampil sebagai tersedia.</p>
         <ul className="d-grid gap_16 mb_16">{detail.rooms.map(room => <li key={room.id} className="d-grid gap_8" style={{ borderBottom: "1px solid #eee", paddingBottom: 12 }}>
@@ -150,7 +159,7 @@ function RoomsStep({ detail, amenities, onChange }: { detail: OwnerDetail; ameni
             }}>
                 <div><label htmlFor={`stock-${room.id}`} className="form-label mb_8">Kamar tersedia</label>
                     <input id={`stock-${room.id}`} name="available" type="number" min={0} max={500} required defaultValue={room.available_rooms ?? ""} style={{ width: 120 }} /></div>
-                <button type="submit" className="tf-btn btn-bg-1 btn-px-24" aria-label={`Simpan Stok ${room.name}`}><span>Simpan Stok</span></button>
+                <button type="submit" className="kk-btn" aria-label={`Simpan Stok ${room.name}`}><span>Simpan Stok</span></button>
                 <span>{room.availability_confirmed_at ? `Dikonfirmasi ${formatDate(room.availability_confirmed_at)}` : "Belum dikonfirmasi"}</span>
             </form>
             <div className="d-flex gap_12">
@@ -164,7 +173,7 @@ function RoomsStep({ detail, amenities, onChange }: { detail: OwnerDetail; ameni
         </li>)}</ul>
         {message && <p className="mb_16" role="status">{message}</p>}
         {editing ? <RoomForm propertyId={detail.id} room={editing === "new" ? null : editing} amenities={amenities} onDone={() => { setEditing(null); onChange(); }} onCancel={detail.rooms.length ? () => setEditing(null) : undefined} />
-            : <button type="button" className="tf-btn btn-border btn-px-28" onClick={() => setEditing("new")}>Tambah Tipe Kamar</button>}
+            : <button type="button" className="kk-btn ghost" onClick={() => setEditing("new")}>Tambah Tipe Kamar</button>}
     </section>;
 }
 
@@ -210,15 +219,15 @@ function RoomForm({ propertyId, room, amenities, onDone, onCancel }: { propertyI
         {field("room-other", "Biaya lain (opsional)", { name: "other", maxLength: 300, defaultValue: room?.other_fees ?? "", placeholder: "Contoh: sampah Rp20.000/bulan" })}
         <Checks legend="Fasilitas kamar" name="amenity" items={amenities} checked={room?.amenities} />
         {error && <p role="alert" style={errorStyle}>{error}</p>}
-        <div className="d-flex gap_12"><button type="submit" className="tf-btn btn-bg-1 btn-px-28" disabled={saving}><span>{saving ? "Menyimpan…" : "Simpan Tipe Kamar"}</span></button>
-            {onCancel && <button type="button" className="tf-btn btn-border btn-px-24" onClick={onCancel}>Batal</button>}</div>
+        <div className="d-flex gap_12"><button type="submit" className="kk-btn primary" disabled={saving}><span>{saving ? "Menyimpan…" : "Simpan Tipe Kamar"}</span></button>
+            {onCancel && <button type="button" className="kk-btn ghost" onClick={onCancel}>Batal</button>}</div>
     </form>;
 }
 
 function PhotosStep({ detail, onChange }: { detail: OwnerDetail; onChange: () => void }) {
     const [message, setMessage] = useState("");
     const [busy, setBusy] = useState(false);
-    return <section id="foto" style={box} aria-labelledby="foto-title">
+    return <section id="foto" className="kk-card" aria-labelledby="foto-title">
         <h5 id="foto-title" className="mb_8">3. Foto</h5>
         <p className="mb_16">Minimal 4 foto asli, termasuk depan bangunan dan kamar. JPEG, PNG, atau WebP maksimal 10 MB. Data lokasi di dalam foto dihapus otomatis.</p>
         <ul className="tf-grid-layout md-col-4 gap_12 mb_16">{detail.photos.map(photo => <li key={photo.id} className="d-grid gap_4">
@@ -246,7 +255,7 @@ function PhotosStep({ detail, onChange }: { detail: OwnerDetail; onChange: () =>
                 <input id="photo-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required /></div>
             <div><label htmlFor="photo-cat" className="form-label mb_8">Jenis foto</label>
                 <select id="photo-cat" name="category" required defaultValue="">{[<option key="" value="" disabled>Pilih</option>, ...photoCategories.map(([v, l]) => <option key={v} value={v}>{l}</option>)]}</select></div>
-            <button type="submit" className="tf-btn btn-bg-1 btn-px-24" disabled={busy}><span>{busy ? "Mengunggah…" : "Unggah"}</span></button>
+            <button type="submit" className="kk-btn" disabled={busy}><span>{busy ? "Mengunggah…" : "Unggah"}</span></button>
         </form>
         {message && <p className="mt_12" role="status">{message}</p>}
     </section>;
@@ -255,12 +264,12 @@ function PhotosStep({ detail, onChange }: { detail: OwnerDetail; onChange: () =>
 function SubmitStep({ detail, onChange }: { detail: OwnerDetail; onChange: () => void }) {
     const [message, setMessage] = useState("");
     const canSubmit = detail.status === "draft" || detail.status === "needs_revision";
-    return <section id="kirim" style={box} aria-labelledby="kirim-title">
+    return <section id="kirim" className="kk-card" aria-labelledby="kirim-title">
         <h5 id="kirim-title" className="mb_8">4. Periksa & Kirim</h5>
         {detail.status === "submitted" ? <p>Kos sedang diperiksa admin. Mengubah data akan mengembalikannya menjadi draf.</p>
             : !canSubmit ? <p>Kos sudah {statusLabels[detail.status].toLowerCase()}.</p>
                 : detail.incomplete ? <p role="status">Belum bisa dikirim: {detail.incomplete}</p>
-                    : <button type="button" className="tf-btn btn-bg-1 btn-px-28" onClick={async () => {
+                    : <button type="button" className="kk-btn primary" onClick={async () => {
                         const result = await send("POST", `/owner/properties/${detail.id}/submit`);
                         setMessage(result.ok ? "Terkirim. Admin akan memeriksa data dan foto." : result.detail);
                         if (result.ok) onChange();

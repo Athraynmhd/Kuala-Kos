@@ -546,6 +546,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Angka ringkas panel admin (dimuat ulang berkala) */
+        get: operations["adminSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews": {
         parameters: {
             query?: never;
@@ -940,6 +957,17 @@ export interface components {
             oldest_confirmed_at: string | null;
             /** @description Ada tipe kamar yang stoknya belum dikonfirmasi 10 hari atau lebih */
             needs_confirmation: boolean;
+            /** @description Foto sampul (foto tersetujui lebih dulu) */
+            photo: string | null;
+            /** @description Harga bulanan termurah */
+            price_monthly: number | null;
+            rooms: {
+                id: number;
+                name: string;
+                available_rooms: number | null;
+                /** Format: date-time */
+                availability_confirmed_at: string | null;
+            }[];
         };
         /** @enum {string} */
         PropertyStatus: "draft" | "submitted" | "needs_revision" | "published" | "suspended" | "archived";
@@ -988,6 +1016,26 @@ export interface components {
             submitted_at: string | null;
             pending_revision: boolean;
             pending_photos: number;
+            area_name: string;
+            photo: string | null;
+            /** Format: date-time */
+            waiting_since: string;
+        };
+        AdminSummary: {
+            reviews_pending: number;
+            /** Format: date-time */
+            oldest_review_since: string | null;
+            owners_pending: number;
+            reports_open: number;
+            published: number;
+            suspended: number;
+            /** @description Draf dan perlu perbaikan */
+            drafts: number;
+            owners: number;
+            /** @description Akun aktif */
+            users: number;
+            /** @description Kontak ke pemilik dalam 7 hari */
+            leads_7d: number;
         };
         AdminReport: {
             id: number;
@@ -2111,6 +2159,28 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    adminSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSummary"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     listReviews: {

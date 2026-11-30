@@ -12,7 +12,8 @@ const reasons = [
 
 export default function ManagerContact({ property }: { property: Property }) {
     const [me] = useMe();
-    const [saved, setSaved] = useState(false);
+    // undefined: daftar simpanan belum dimuat.
+    const [saved, setSaved] = useState<boolean>();
     const [status, setStatus] = useState("");
     const [reporting, setReporting] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -22,7 +23,7 @@ export default function ManagerContact({ property }: { property: Property }) {
 
     useEffect(() => {
         if (me) send<{ items: { id: number }[] }>("GET", "/me/favorites").then(result => {
-            if (result.ok) setSaved(result.data.items.some(item => item.id === property.id));
+            setSaved(result.ok && result.data.items.some(item => item.id === property.id));
         });
     }, [me, property.id]);
 
@@ -46,7 +47,7 @@ export default function ManagerContact({ property }: { property: Property }) {
                 else if (result.ok) window.location.assign(result.data.whatsapp_url);
                 else { tab?.close(); setStatus(result.detail); }
             }}><span>{me === null ? "Masuk untuk Hubungi via WhatsApp" : "Hubungi via WhatsApp"}</span><span className="bg-effect" /></button>
-            <button type="button" className="tf-btn btn-border w-full" aria-pressed={saved} disabled={loading} onClick={async () => {
+            <button type="button" className="tf-btn btn-border w-full" aria-pressed={!!saved} disabled={loading || (!!me && saved === undefined)} onClick={async () => {
                 if (!me) return toLogin();
                 const result = await send(saved ? "DELETE" : "PUT", `/me/favorites/${property.id}`);
                 if (result.ok) setSaved(!saved);

@@ -103,9 +103,24 @@ function Reports() {
 function MasterData() {
     const [message, setMessage] = useState("");
     const [failed, setFailed] = useState(false);
-    const [areas, setAreas] = useState<{ slug: string; name: string }[]>([]);
-    const loadAreas = () => fetch("/api/v1/areas").then(r => r.json()).then(d => setAreas(d.items)).catch(() => undefined);
+    const [areas, setAreas] = useState<{ slug: string; name: string; regency: string; aliases?: string[] }[]>([]);
+    const [amenities, setAmenities] = useState<{ scope: string; name: string }[]>([]);
+    const [landmarks, setLandmarks] = useState<{ id: number; name: string; category: string }[]>([]);
+    const loadAreas = () => {
+        fetch("/api/v1/areas").then(r => r.json()).then(d => setAreas(d.items)).catch(() => undefined);
+        fetch("/api/v1/amenities").then(r => r.json()).then(d => setAmenities(d.items)).catch(() => undefined);
+        send<{ items: { id: number; name: string; category: string }[] }>("GET", "/admin/landmarks").then(r => r.ok && setLandmarks(r.data.items));
+    };
     useEffect(() => { loadAreas(); }, []);
+    const remove = async (body: Record<string, unknown>, label: string) => {
+        if (!window.confirm(`Hapus ${label}?`)) return;
+        const result = await send("POST", "/admin/master-data/remove", body);
+        setFailed(!result.ok);
+        setMessage(result.ok ? `${label} dihapus.` : result.detail);
+        if (result.ok) loadAreas();
+    };
+    const del = (body: Record<string, unknown>, label: string) =>
+        <button type="button" className="link" style={{ background: "none", border: 0, color: "#b42318" }} aria-label={`Hapus ${label}`} onClick={() => remove(body, label)}>hapus</button>;
     const submit = (kind: string) => async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const form = e.currentTarget;
@@ -146,6 +161,18 @@ function MasterData() {
             <input name="name" aria-label="Nama fasilitas" placeholder="Nama" required />
             <button type="submit" className="tf-btn btn-bg-1 btn-px-24">Tambah</button>
         </form>
+        <div style={card}>
+            <strong className="d-block mb_12">Data saat ini</strong>
+            <p className="mb_12">Kawasan dan fasilitas yang masih dipakai kos tidak bisa dihapus.</p>
+            <ul className="d-grid gap_8 mb_16">{areas.map(a => <li key={a.slug}>
+                <strong>{a.name}</strong> ({a.regency}) {del({ kind: "area", slug: a.slug }, `kawasan ${a.name}`)}
+                {a.aliases?.length ? <> · alias: {a.aliases.map(alias => <span key={alias}>{alias} {del({ kind: "alias", slug: a.slug, alias }, `alias ${alias}`)} </span>)}</> : null}
+            </li>)}</ul>
+            <p className="mb_8"><strong>Tempat penting:</strong></p>
+            <ul className="d-grid gap_8 mb_16">{landmarks.map(l => <li key={l.id}>{l.name} {del({ kind: "landmark", id: l.id }, l.name)}</li>)}</ul>
+            <p className="mb_8"><strong>Fasilitas dan aturan:</strong></p>
+            <p>{amenities.map(a => <span key={a.scope + a.name} className="d-inline-block me-3">{a.name} <small>({a.scope})</small> {del({ kind: "amenity", scope: a.scope, name: a.name }, a.name)}</span>)}</p>
+        </div>
     </section>;
 }
 

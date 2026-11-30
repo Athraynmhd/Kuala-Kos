@@ -11,6 +11,7 @@ import RentalCalculator from "@/components/kos/details/RentalCalculator";
 import ManagerContact from "@/components/kos/details/ManagerContact";
 import RouteCard from "@/components/kos/details/RouteCard";
 import NearbyPlaces from "@/components/kos/details/NearbyPlaces";
+import RoomTypes from "@/components/kos/details/RoomTypes";
 
 
 export default function PropertyDetails({ property }: { property: Property }) {
@@ -44,6 +45,9 @@ export default function PropertyDetails({ property }: { property: Property }) {
                             </div>
                         </div>
                     </div>
+                    {property.roomTypes && property.roomTypes.length > 0 && <div className="tf-spacing-8">
+                        <RoomTypes rooms={property.roomTypes} />
+                    </div>}
                     <div className="properties-utility v2 tf-spacing-8">
                         <PropertyAmenities property={property} />
                     </div>

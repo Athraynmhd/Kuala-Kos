@@ -51,6 +51,8 @@ with sync_playwright() as p:
     def new_page():
         page = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: "Content Security Policy" in m.text and errors.append("CSP: " + m.text))
+        page.on("dialog", lambda d: d.accept())
         return page
 
     owner, admin, other = new_page(), new_page(), new_page()
@@ -94,6 +96,21 @@ with sync_playwright() as p:
     expect(owner.get_by_text(re.compile(r"Rp.?900\.000/bulan"))).to_be_visible()
     expect(owner.get_by_text("Belum bisa dikirim: Unggah minimal 4 foto.")).to_be_visible()
 
+    # Tipe kamar kedua (PRD F-11).
+    owner.get_by_role("button", name="Tambah Tipe Kamar").click()
+    owner.get_by_label("Nama tipe").fill("VIP")
+    owner.get_by_label("Harga per bulan (Rp)").fill("1500000")
+    owner.get_by_role("checkbox", name="AC").check()
+    owner.get_by_role("button", name="Simpan Tipe Kamar").click()
+    expect(owner.get_by_text(re.compile(r"Rp.?1\.500\.000/bulan"))).to_be_visible()
+
+    # Editor tetap rapi di layar ponsel 360 px.
+    owner.set_viewport_size({"width": 360, "height": 780})
+    owner.reload()
+    expect(owner.get_by_role("heading", name="2. Tipe Kamar, Harga & Stok")).to_be_visible()
+    assert owner.evaluate("document.documentElement.scrollWidth <= innerWidth"), "editor melebar di 360 px"
+    owner.set_viewport_size({"width": 1280, "height": 900})
+
     for count, (category, label) in enumerate([("front", "Depan bangunan"), ("room", "Kamar"), ("bathroom", "Kamar mandi"), ("shared", "Area bersama")], 1):
         owner.get_by_label("Berkas foto").set_input_files(photo(owner, label))
         owner.get_by_label("Jenis foto").select_option(category)
@@ -135,11 +152,15 @@ with sync_playwright() as p:
     expect(hero).to_be_visible()
     other.wait_for_function("img => img.complete && img.naturalWidth > 0", arg=hero.element_handle())
     expect(other.get_by_text("Jl. Uji Rahasia")).to_have_count(0)
+    tabs = other.get_by_role("tablist", name="Pilih tipe kamar")
+    expect(tabs.get_by_role("tab")).to_have_count(2)
+    tabs.get_by_role("tab", name="VIP").click()
+    expect(other.get_by_text(re.compile(r"Bulanan: Rp.?1\.500\.000"))).to_be_visible()
 
     # Pemilik memperbarui stok; admin menangguhkan, kos hilang dari pencarian.
     owner.goto(BASE + kos_path)
     owner.locator("input[name=available]").first.fill("1")
-    owner.get_by_role("button", name="Simpan Stok").click()
+    owner.get_by_role("button", name=re.compile("^Simpan Stok")).first.click()
     expect(owner.get_by_role("status").filter(has_text="tersimpan")).to_be_visible()
     admin.goto(BASE + kos_path)
     admin.get_by_label("Alasan (wajib untuk perbaikan, penangguhan, dan arsip)").fill("Uji penangguhan otomatis")
@@ -147,6 +168,22 @@ with sync_playwright() as p:
     expect(admin.get_by_text("Ditangguhkan", exact=True)).to_be_visible()
     other.goto(f"{BASE}/listing-topmap-grid?keyword={suffix}")
     expect(other.get_by_role("status").filter(has_text="kos ditemukan")).to_have_text(re.compile(r"^0 kos ditemukan"))
+
+    # Data induk: alias bisa ditambah dan dihapus; kawasan yang dipakai kos tidak bisa dihapus.
+    admin.goto(BASE + "/admin")
+    admin.get_by_role("tab", name="Data Induk").click()
+    alias_form = admin.locator("form").filter(has_text="Alias kawasan")
+    alias_form.get_by_label("Kawasan").select_option("rukoh")
+    alias_form.get_by_label("Alias").fill("Rukoh Uji " + suffix)
+    alias_form.get_by_role("button", name="Tambah").click()
+    expect(admin.get_by_role("status").filter(has_text="langsung berlaku")).to_be_visible()
+    admin.get_by_role("button", name="Hapus alias Rukoh Uji " + suffix).click()
+    expect(admin.get_by_role("status").filter(has_text="dihapus")).to_be_visible()
+    admin.get_by_role("button", name="Hapus kawasan Rukoh").click()
+    expect(admin.get_by_role("alert").filter(has_text="Masih dipakai")).to_be_visible()
+    admin.set_viewport_size({"width": 360, "height": 780})
+    assert admin.evaluate("document.documentElement.scrollWidth <= innerWidth"), "panel admin melebar di 360 px"
+    admin.set_viewport_size({"width": 1280, "height": 900})
 
     # Riwayat mencatat tindakan admin.
     admin.goto(BASE + "/admin")

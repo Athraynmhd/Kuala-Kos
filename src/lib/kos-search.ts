@@ -9,7 +9,6 @@ export const facilityGroups = [
     { id: "shared", label: "Fasilitas Bersama", items: ["Wi-Fi", "Dapur Bersama", "Parkir Motor", "Parkir Mobil", "Mesin Cuci", "Laundry", "Kulkas", "Penjaga Kos", "Musala", "Dispenser", "Ruang Bersama", "TV", "Air Bersih", "CCTV", "Pagar"] },
     { id: "rule", label: "Aturan dan Akses", items: ["Akses 24 Jam", "Jam Malam", "Tamu Menginap Diizinkan"] },
 ] as const;
-const availableFeatures = facilityGroups.flatMap(group => group.items.map(item => `${group.id}:${item}`));
 const legacyNames: Record<string, string> = {
     "WiFi": "room:Wi-Fi", "Wi-Fi": "room:Wi-Fi", "AC": "room:AC", "Tempat Tidur": "room:Tempat Tidur", "Lemari": "room:Lemari",
     "Dapur Bersama": "shared:Dapur Bersama", "Parkir Motor": "shared:Parkir Motor", "Parkir Mobil": "shared:Parkir Mobil",
@@ -53,7 +52,8 @@ export function readKosFilters(query: URLSearchParams): KosFilters {
         bathroomType: pick("bathroomType", bathroomTypes, legacyBathroom), electricity: pick("electricity", electricityOptions, defaultKosFilters.electricity),
         minArea: [9,12,15,16].includes(minArea) ? minArea : 0,
         minPrice: amount(query.get("minPrice")), maxPrice: amount(query.get("maxPrice")), availableOnly: query.get("availableOnly") === "1",
-        features: [...new Set(query.getAll("feature").map(item => legacyNames[item] ?? item))].filter(item => availableFeatures.includes(item)),
+        // Fasilitas bisa ditambah admin, jadi bentuknya yang diperiksa; API mengabaikan yang tidak dikenal dengan hasil kosong.
+        features: [...new Set(query.getAll("feature").map(item => legacyNames[item] ?? item))].filter(item => /^(room|shared|rule):[^:]{1,60}$/.test(item)).slice(0, 20),
         bbox: validBbox(query.get("bbox")),
     };
 }

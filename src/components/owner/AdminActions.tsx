@@ -8,8 +8,11 @@ export default function AdminActions({ detail, onDone }: { detail: OwnerDetail; 
     const [note, setNote] = useState("");
     const [message, setMessage] = useState("");
     const [failed, setFailed] = useState(false);
+    const [busy, setBusy] = useState(false);
     const act = async (action: string, body?: object) => {
+        setBusy(true);
         const result = await send("POST", `/admin/properties/${detail.id}/${action}`, body);
+        setBusy(false);
         setFailed(!result.ok);
         setMessage(result.ok ? "Tersimpan." : result.detail);
         if (result.ok) { setNote(""); onDone(); }
@@ -20,13 +23,13 @@ export default function AdminActions({ detail, onDone }: { detail: OwnerDetail; 
         <p className="mb_12">Pemilik: {detail.owner_name} · {detail.owner_phone}</p>
         <label htmlFor="admin-note" className="form-label mb_8">Alasan (wajib untuk perbaikan, penangguhan, dan arsip)</label>
         <textarea id="admin-note" rows={2} maxLength={500} value={note} onChange={e => setNote(e.target.value)} className="mb_12" style={{ width: "100%" }} />
-        <div className="d-flex flex-wrap gap_12">
+        <fieldset className="d-flex flex-wrap gap_12" disabled={busy}>
             {pending && <button type="button" className="tf-btn btn-bg-1 btn-px-24" onClick={() => act("approve")}>Setujui</button>}
             {pending && <button type="button" className="tf-btn btn-border btn-px-24" onClick={() => act("request-revision", { note })}>Minta Perbaikan</button>}
             {detail.status === "published" && <button type="button" className="tf-btn btn-border btn-px-24" onClick={() => act("suspend", { note })}>Tangguhkan</button>}
             {detail.status === "suspended" && <button type="button" className="tf-btn btn-border btn-px-24" onClick={() => act("unsuspend", { note })}>Tayangkan Kembali</button>}
             {detail.status !== "archived" && <button type="button" className="tf-btn btn-border btn-px-24" onClick={() => act("archive", { note })}>Arsipkan</button>}
-        </div>
+        </fieldset>
         {message && <p className="mt_12" role={failed ? "alert" : "status"} style={failed ? errorStyle : undefined}>{message}</p>}
     </section>;
 }

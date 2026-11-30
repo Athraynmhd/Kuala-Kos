@@ -40,4 +40,23 @@ export type Property = {
     otherFees?: string;
     photos?: { url: string; category: string; width?: number | null; height?: number | null }[];
     nearby?: { name: string; category: string; distanceM: number }[];
+    /** Semua tipe kamar (hanya di detail); field di atas mengikuti tipe pertama. */
+    roomTypes?: RoomType[];
+};
+
+export type RoomType = {
+    id: number;
+    name: string;
+    width?: number;
+    length?: number;
+    areaM2?: number;
+    bathroom?: "Dalam" | "Luar/Bersama";
+    electricityIncluded?: boolean;
+    waterIncluded?: boolean;
+    deposit?: number;
+    minimumMonths?: number;
+    otherFees?: string;
+    prices: Partial<Record<RentPeriod, number>>;
+    amenities: string[];
+    availability: Availability;
 };

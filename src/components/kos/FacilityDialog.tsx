@@ -11,6 +11,15 @@ export default function FacilityDialog({ open, filters, onClose, onApply }: {
 }) {
     const id = useId();
     const [draft, setDraft] = useState<KosFilters>(filters);
+    // Daftar fasilitas dari API agar fasilitas baru dari admin langsung bisa difilter; daftar statis sebagai cadangan.
+    const [groups, setGroups] = useState<{ id: string; label: string; items: readonly string[] }[]>([...facilityGroups]);
+    useEffect(() => {
+        if (!open) return;
+        fetch("/api/v1/amenities").then(r => r.ok ? r.json() : null).then((d: { items?: { scope: string; name: string }[] } | null) => {
+            if (!d?.items?.length) return;
+            setGroups(facilityGroups.map(g => ({ ...g, items: d.items!.filter(a => a.scope === g.id).map(a => a.name) })));
+        }).catch(() => undefined);
+    }, [open]);
     useEffect(() => { if (open) setDraft({ ...filters, features: [...filters.features] }); }, [open, filters]);
     const update = (patch: Partial<KosFilters>) => setDraft(current => ({ ...current, ...patch }));
     const invalidPrice = draft.minPrice !== null && draft.maxPrice !== null && draft.minPrice > draft.maxPrice;
@@ -42,7 +51,7 @@ export default function FacilityDialog({ open, filters, onClose, onApply }: {
                         {invalidPrice && <p className={styles.error} role="alert">Harga minimal tidak boleh lebih besar dari harga maksimal.</p>}
                     </fieldset>
                     <label className={styles.available}><input type="checkbox" checked={draft.availableOnly} onChange={event => update({availableOnly:event.target.checked})} />Hanya tampilkan kamar tersedia</label>
-                    {facilityGroups.map(group => <fieldset className={styles.group} key={group.id}>
+                    {groups.map(group => <fieldset className={styles.group} key={group.id}>
                         <legend>{group.label}</legend>
                         <div className={styles.checks}>{group.items.map(feature => {
                             const key = `${group.id}:${feature}`;
